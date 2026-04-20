@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>一周便当 - 健身饮食助手</title>
+  <link rel="stylesheet" href="./assets/css/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">健身饮食热量与营养分配助手</div>
+      <nav class="nav">
+        <a href="./index.html">首页</a>
+        <a href="./profile.html">用户目标</a>
+        <a href="./macros.html">营养分配</a>
+        <a href="./foods.html">食物库</a>
+        <a class="active" href="./meal-plan.html">一周便当</a>
+        <a href="./explain.html">计算说明</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="container grid">
+      <section class="card">
+        <h2>一周便当计划</h2>
+        <p class="lead">展示每天四餐记录、当日统计与周统计。可在此删除食物项。</p>
+        <div class="row row-wrap" style="margin-top: 12px">
+          <a class="btn btn-soft" href="./foods.html">添加食物</a>
+          <button id="resetWeekBtn" class="btn btn-danger" type="button">清空本周餐单</button>
+          <button id="exportBtn" class="btn btn-primary" type="button">复制周报文本</button>
+          <button id="printBtn" class="btn btn-soft" type="button">打印页面</button>
+        </div>
+        <div id="mealPlanMessage"></div>
+      </section>
+
+      <section class="card">
+        <h3>周统计</h3>
+        <div id="weekSummary"></div>
+      </section>
+
+      <section id="weekGrid" class="grid"></section>
+    </div>
+  </main>
+
+  <script src="./assets/js/storage.js"></script>
+  <script src="./assets/js/food-db.js"></script>
+  <script src="./assets/js/meal-plan.js"></script>
+  <script src="./assets/js/ui.js"></script>
+  <script>
+    (function () {
+      const weekGrid = document.getElementById("weekGrid");
+      const weekSummary = document.getElementById("weekSummary");
+      const mealPlanMessage = document.getElementById("mealPlanMessage");
+      const resetWeekBtn = document.getElementById("resetWeekBtn");
+      const exportBtn = document.getElementById("exportBtn");
+      const printBtn = document.getElementById("printBtn");
+
+      let foods = [];
+      let foodMap = {};
+      let weeklyPlan = AppMealPlan.normalizeWeeklyPlan(AppStorage.loadWeeklyPlan());
+      const dailyTarget = AppStorage.loadDailyTarget();
+
+      function formatDiff(value) {
+        const sign = value >= 0 ? "+" : "";
+        return `${sign}${value.toFixed(1)}`;
+      }
+
+      function renderSummary() {
+        const insights = AppMealPlan.calcWeeklyInsights(weeklyPlan, foodMap, dailyTarget);
+        weekSummary.innerHTML = `
+          <div class="metric-list">
+            <div class="metric-item"><div class="small muted">周总热量</div><strong>${insights.weekTotal.calories.toFixed(1)} kcal</strong></div>
+            <div class="metric-item"><div class="small muted">日均热量</div><strong>${insights.avgCalories.toFixed(1)} kcal</strong></div>
+            <div class="metric-item"><div class="small muted">周蛋白总量</div><strong>${insights.weekTotal.protein.toFixed(1)} g</strong></div>
+            <div class="metric-item"><div class="small muted">蛋白达标天数</div><strong>${insights.proteinHitDays} / 7</strong></div>
+          </div>
+        `;
+      }
+
+      function renderWeek() {
+        weekGrid.innerHTML = AppMealPlan.DAYS.map((day) => {
+          const dayPlan = weeklyPlan[day];
+          const dayTotal = AppMealPlan.calcDayTotal(dayPlan, foodMap);
+          const diff = AppMealPlan.compareWithDailyTarget(dayTotal, dailyTarget);
+
+          const mealsHtml = AppMealPlan.MEALS.map((meal) => {
+            const items = dayPlan[meal];
+            const listHtml = !items.length
+              ? `<div class="small muted">暂无记录</div>`
+              : items
+                  .map((item, index) => {
+                    const food = foodMap[item.foodId];
+                    const name = food ? food.name : item.foodId;
+                    return `
+                      <div class="meal-item">
+                        <span>${name} · ${Number(item.grams).toFixed(1)}g</span>
+                        <button class="btn btn-danger" data-action="remove" data-day="${day}" data-meal="${meal}" data-index="${index}" type="button">删除</button>
+                      </div>
+                    `;
+                  })
+                  .join("");
+            return `
+              <div class="meal-block">
+                <strong>${AppUi.MEAL_LABELS[meal]}</strong>
+                ${listHtml}
+              </div>
+            `;
+          }).join("");
+
+          return `
+            <article class="day-card">
+              <h3>${AppUi.DAY_LABELS[day]}</h3>
+              ${mealsHtml}
+              <div class="metric-list" style="margin-top: 10px">
+                <div class="metric-item"><div class="small muted">热量</div><strong>${dayTotal.calories.toFixed(1)} kcal</strong></div>
+                <div class="metric-item"><div class="small muted">蛋白</div><strong>${dayTotal.protein.toFixed(1)} g</strong></div>
+                <div class="metric-item"><div class="small muted">碳水</div><strong>${dayTotal.carb.toFixed(1)} g</strong></div>
+                <div class="metric-item"><div class="small muted">脂肪</div><strong>${dayTotal.fat.toFixed(1)} g</strong></div>
+              </div>
+              ${
+                dailyTarget
+                  ? `<div class="small muted" style="margin-top: 8px">与目标差值：热量 ${formatDiff(diff.caloriesDiff)} kcal，蛋白 ${formatDiff(diff.proteinDiff)} g</div>`
+                  : `<div class="small muted" style="margin-top: 8px">尚未设置每日目标，请先到用户目标页计算。</div>`
+              }
+            </article>
+          `;
+        }).join("");
+      }
+
+      function saveAndRender() {
+        AppStorage.saveWeeklyPlan(weeklyPlan);
+        renderSummary();
+        renderWeek();
+      }
+
+      weekGrid.addEventListener("click", (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLButtonElement)) return;
+        if (target.dataset.action !== "remove") return;
+        const day = target.dataset.day;
+        const meal = target.dataset.meal;
+        const index = Number(target.dataset.index);
+        weeklyPlan = AppMealPlan.removeMealItem(weeklyPlan, day, meal, index);
+        saveAndRender();
+      });
+
+      resetWeekBtn.addEventListener("click", () => {
+        weeklyPlan = AppMealPlan.createEmptyWeeklyPlan();
+        saveAndRender();
+        AppUi.renderMessage(mealPlanMessage, "已清空本周餐单。", "ok");
+      });
+
+      exportBtn.addEventListener("click", async () => {
+        const insights = AppMealPlan.calcWeeklyInsights(weeklyPlan, foodMap, dailyTarget);
+        const text = [
+          "健身饮食周报",
+          `周总热量: ${insights.weekTotal.calories.toFixed(1)} kcal`,
+          `日均热量: ${insights.avgCalories.toFixed(1)} kcal`,
+          `周蛋白总量: ${insights.weekTotal.protein.toFixed(1)} g`,
+          `蛋白达标天数: ${insights.proteinHitDays}/7`
+        ].join("\n");
+
+        try {
+          await navigator.clipboard.writeText(text);
+          AppUi.renderMessage(mealPlanMessage, "周报文本已复制。", "ok");
+        } catch (error) {
+          AppUi.renderMessage(mealPlanMessage, "复制失败，请使用支持剪贴板权限的浏览器。", "warn");
+        }
+      });
+
+      printBtn.addEventListener("click", () => {
+        window.print();
+      });
+
+      (async function init() {
+        foods = await AppFoodDb.getFoods();
+        foodMap = AppFoodDb.buildFoodMap(foods);
+        if (!foods.length) {
+          AppUi.renderMessage(mealPlanMessage, "食物库未加载，无法显示准确营养统计。", "warn");
+        }
+        saveAndRender();
+      })();
+    })();
+  </script>
+</body>
+</html>

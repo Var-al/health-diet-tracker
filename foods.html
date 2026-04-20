@@ -1,0 +1,387 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>食物库 - 健身饮食助手</title>
+  <link rel="stylesheet" href="./assets/css/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">健身饮食热量与营养分配助手</div>
+      <nav class="nav">
+        <a href="./index.html">首页</a>
+        <a href="./profile.html">用户目标</a>
+        <a href="./macros.html">营养分配</a>
+        <a class="active" href="./foods.html">食物库</a>
+        <a href="./meal-plan.html">一周便当</a>
+        <a href="./explain.html">计算说明</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="container grid">
+      <section class="card">
+        <h2>食物库搜索与换算</h2>
+        <p class="lead">输入克数或份数即可换算营养，并直接加入一周任意餐次。</p>
+        <div class="grid grid-3" style="margin-top: 12px">
+          <div>
+            <label for="keyword">搜索食物</label>
+            <input id="keyword" type="text" placeholder="例如：鸡胸肉 / 米饭" />
+          </div>
+          <div>
+            <label for="category">分类</label>
+            <select id="category">
+              <option value="all">全部</option>
+              <option value="protein">蛋白类</option>
+              <option value="carb">碳水类</option>
+              <option value="fat">脂肪类</option>
+              <option value="veggie">蔬果类</option>
+            </select>
+          </div>
+          <div>
+            <label for="daySelect">加入到哪一天/餐</label>
+            <div class="row">
+              <select id="daySelect"></select>
+              <select id="mealSelect"></select>
+            </div>
+          </div>
+        </div>
+        <div id="foodsMessage"></div>
+      </section>
+
+      <section class="card">
+        <h2>上传图片识别热量</h2>
+        <p class="lead">基于 OpenAI 视觉模型识别图片食物，估算克数并映射到食物库。</p>
+        <div class="grid grid-3" style="margin-top: 12px">
+          <div>
+            <label for="visionApiKey">OpenAI API Key（仅本地保存）</label>
+            <input id="visionApiKey" type="password" placeholder="sk-..." autocomplete="off" />
+          </div>
+          <div>
+            <label for="visionModel">模型</label>
+            <input id="visionModel" type="text" value="gpt-4.1-mini" />
+          </div>
+          <div>
+            <label for="visionImage">餐食图片</label>
+            <input id="visionImage" type="file" accept="image/*" />
+          </div>
+        </div>
+        <div class="row row-wrap" style="margin-top: 12px">
+          <button id="analyzeImageBtn" class="btn btn-primary" type="button">识别热量</button>
+          <button id="clearVisionBtn" class="btn btn-soft" type="button">清空识别结果</button>
+        </div>
+        <img id="visionPreview" class="preview-image" style="display:none" alt="预览图" />
+        <div id="visionMessage"></div>
+        <div id="visionResult"></div>
+      </section>
+
+      <section class="card">
+        <div id="foodList" class="food-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="./assets/js/storage.js"></script>
+  <script src="./assets/js/food-db.js"></script>
+  <script src="./assets/js/meal-plan.js"></script>
+  <script src="./assets/js/ui.js"></script>
+  <script src="./assets/js/vision.js"></script>
+  <script>
+    (function () {
+      const keywordEl = document.getElementById("keyword");
+      const categoryEl = document.getElementById("category");
+      const daySelect = document.getElementById("daySelect");
+      const mealSelect = document.getElementById("mealSelect");
+      const foodsMessage = document.getElementById("foodsMessage");
+      const foodListEl = document.getElementById("foodList");
+
+      const visionApiKeyEl = document.getElementById("visionApiKey");
+      const visionModelEl = document.getElementById("visionModel");
+      const visionImageEl = document.getElementById("visionImage");
+      const analyzeImageBtn = document.getElementById("analyzeImageBtn");
+      const clearVisionBtn = document.getElementById("clearVisionBtn");
+      const visionPreview = document.getElementById("visionPreview");
+      const visionMessage = document.getElementById("visionMessage");
+      const visionResult = document.getElementById("visionResult");
+
+      let foods = [];
+      let weeklyPlan = AppMealPlan.normalizeWeeklyPlan(AppStorage.loadWeeklyPlan());
+      let recognizedItems = [];
+      let recognizedSummary = "";
+      let currentImageDataUrl = "";
+
+      daySelect.innerHTML = AppMealPlan.DAYS.map((day) => `<option value="${day}">${AppUi.DAY_LABELS[day]}</option>`).join("");
+      mealSelect.innerHTML = AppMealPlan.MEALS.map((meal) => `<option value="${meal}">${AppUi.MEAL_LABELS[meal]}</option>`).join("");
+
+      const savedKey = localStorage.getItem("fitness_assistant_openai_key") || "";
+      const savedModel = localStorage.getItem("fitness_assistant_openai_model") || "gpt-4.1-mini";
+      visionApiKeyEl.value = savedKey;
+      visionModelEl.value = savedModel;
+
+      function addToPlanByValue(foodId, grams) {
+        weeklyPlan = AppMealPlan.addMealItem(weeklyPlan, daySelect.value, mealSelect.value, foodId, grams);
+        AppStorage.saveWeeklyPlan(weeklyPlan);
+      }
+
+      function renderVisionResult() {
+        if (!recognizedItems.length) {
+          visionResult.innerHTML = "";
+          return;
+        }
+
+        const total = recognizedItems.reduce(
+          (sum, item) => {
+            if (!item.nutrition) return sum;
+            return {
+              calories: sum.calories + item.nutrition.calories,
+              protein: sum.protein + item.nutrition.protein,
+              carb: sum.carb + item.nutrition.carb,
+              fat: sum.fat + item.nutrition.fat
+            };
+          },
+          { calories: 0, protein: 0, carb: 0, fat: 0 }
+        );
+
+        visionResult.innerHTML = `
+          <div class="card" style="margin-top: 12px; box-shadow: none; border-style: dashed;">
+            <div class="row" style="justify-content: space-between; align-items: flex-start;">
+              <div>
+                <strong>识别结果</strong>
+                <div class="small muted" style="margin-top: 4px">${recognizedSummary || "以下为模型估算，请手动复核后加入餐单。"}</div>
+              </div>
+              <button class="btn btn-soft" id="addAllRecognizedBtn" type="button">全部加入当前餐</button>
+            </div>
+            <div style="margin-top: 10px">
+              ${recognizedItems
+                .map((item, index) => {
+                  const nutritionLine = item.nutrition
+                    ? `${item.nutrition.calories.toFixed(1)} kcal · 蛋白 ${item.nutrition.protein.toFixed(1)}g · 碳水 ${item.nutrition.carb.toFixed(1)}g · 脂肪 ${item.nutrition.fat.toFixed(1)}g`
+                    : "未匹配到本地食物库，暂不计算营养";
+                  return `
+                    <div class="vision-item">
+                      <div class="row" style="justify-content: space-between; align-items: flex-start;">
+                        <div>
+                          <strong>${item.detectedName}</strong>
+                          <div class="small muted" style="margin-top: 4px">估算 ${item.grams.toFixed(1)}g · 置信度 ${(item.confidence * 100).toFixed(0)}%</div>
+                          <div class="small muted" style="margin-top: 4px">映射食物：${item.matchedFoodName || "无"}</div>
+                          <div class="small muted" style="margin-top: 4px">${nutritionLine}</div>
+                        </div>
+                        ${item.matchedFoodId ? `<button class="btn btn-primary" type="button" data-action="add-recognized" data-index="${index}">加入</button>` : ""}
+                      </div>
+                    </div>
+                  `;
+                })
+                .join("")}
+            </div>
+            <div class="small muted" style="margin-top: 8px">
+              合计（仅统计已匹配食物）：${total.calories.toFixed(1)} kcal，蛋白 ${total.protein.toFixed(1)}g，碳水 ${total.carb.toFixed(1)}g，脂肪 ${total.fat.toFixed(1)}g
+            </div>
+          </div>
+        `;
+      }
+
+      function render() {
+        const filtered = AppFoodDb.searchFoods(foods, keywordEl.value, categoryEl.value);
+        AppUi.renderFoodList(foodListEl, filtered, (food) => `
+          <div class="row row-wrap" style="margin-top: 10px">
+            <div style="width: 110px">
+              <label>克数</label>
+              <input type="number" min="1" value="100" data-role="grams" data-food-id="${food.id}" />
+            </div>
+            <div style="width: 110px">
+              <label>${food.unitName || "份"}数</label>
+              <input type="number" min="0" step="0.5" value="1" data-role="servings" data-unit-grams="${food.unitGrams || 100}" data-food-id="${food.id}" />
+            </div>
+            <button class="btn btn-soft" data-action="calc" data-food-id="${food.id}" type="button">换算</button>
+            <button class="btn btn-primary" data-action="add" data-food-id="${food.id}" type="button">加入餐单</button>
+          </div>
+          <div class="small muted" id="nutrition-${food.id}" style="margin-top: 8px"></div>
+        `);
+      }
+
+      function getInputByFood(foodId, role) {
+        return foodListEl.querySelector(`input[data-role="${role}"][data-food-id="${foodId}"]`);
+      }
+
+      function renderNutrition(foodId) {
+        const food = foods.find((f) => f.id === foodId);
+        const gramsInput = getInputByFood(foodId, "grams");
+        const servingsInput = getInputByFood(foodId, "servings");
+        if (!food || !gramsInput || !servingsInput) return;
+
+        let grams = Number(gramsInput.value);
+        if (!grams || grams <= 0) {
+          const servings = Number(servingsInput.value);
+          grams = Math.max(1, (food.unitGrams || 100) * (servings || 1));
+          gramsInput.value = grams.toFixed(1);
+        }
+        const nutrition = AppFoodDb.calcFoodNutrition(food, grams);
+        const out = document.getElementById(`nutrition-${food.id}`);
+        if (out) {
+          out.textContent = `${grams.toFixed(1)}g => ${nutrition.calories.toFixed(1)} kcal, 蛋白 ${nutrition.protein.toFixed(1)}g, 碳水 ${nutrition.carb.toFixed(1)}g, 脂肪 ${nutrition.fat.toFixed(1)}g`;
+        }
+      }
+
+      function addToPlan(foodId) {
+        const gramsInput = getInputByFood(foodId, "grams");
+        const grams = Number(gramsInput?.value);
+        if (!grams || grams <= 0) {
+          AppUi.renderMessage(foodsMessage, "请填写有效克数。", "warn");
+          return;
+        }
+        addToPlanByValue(foodId, grams);
+        AppUi.renderMessage(
+          foodsMessage,
+          `已加入 ${AppUi.DAY_LABELS[daySelect.value]} · ${AppUi.MEAL_LABELS[mealSelect.value]}，可前往一周便当页查看统计。`,
+          "ok"
+        );
+      }
+
+      keywordEl.addEventListener("input", render);
+      categoryEl.addEventListener("change", render);
+
+      visionApiKeyEl.addEventListener("change", () => {
+        localStorage.setItem("fitness_assistant_openai_key", visionApiKeyEl.value.trim());
+      });
+
+      visionModelEl.addEventListener("change", () => {
+        localStorage.setItem("fitness_assistant_openai_model", visionModelEl.value.trim());
+      });
+
+      visionImageEl.addEventListener("change", async () => {
+        const file = visionImageEl.files && visionImageEl.files[0];
+        if (!file) return;
+        try {
+          currentImageDataUrl = await AppVision.fileToDataUrl(file);
+          visionPreview.src = currentImageDataUrl;
+          visionPreview.style.display = "block";
+          AppUi.renderMessage(visionMessage, "图片已加载，可以开始识别。", "ok");
+        } catch (error) {
+          AppUi.renderMessage(visionMessage, String(error.message || error), "warn");
+        }
+      });
+
+      analyzeImageBtn.addEventListener("click", async () => {
+        if (!currentImageDataUrl) {
+          AppUi.renderMessage(visionMessage, "请先上传图片。", "warn");
+          return;
+        }
+
+        const apiKey = visionApiKeyEl.value.trim();
+        const model = visionModelEl.value.trim() || "gpt-4.1-mini";
+        if (!apiKey) {
+          AppUi.renderMessage(visionMessage, "请先填写 OpenAI API Key。", "warn");
+          return;
+        }
+
+        AppUi.renderMessage(visionMessage, "识别中，请稍候...", "ok");
+        try {
+          const result = await AppVision.recognizeMealFromImage({
+            apiKey,
+            model,
+            imageDataUrl: currentImageDataUrl,
+            foods
+          });
+
+          recognizedItems = result.items || [];
+          recognizedSummary = result.summary || "";
+          renderVisionResult();
+
+          if (!recognizedItems.length) {
+            AppUi.renderMessage(visionMessage, "未识别到可用食物项，请更换更清晰的图片重试。", "warn");
+            return;
+          }
+          AppUi.renderMessage(visionMessage, `识别完成，共 ${recognizedItems.length} 项。`, "ok");
+        } catch (error) {
+          AppUi.renderMessage(visionMessage, String(error.message || error), "warn");
+        }
+      });
+
+      clearVisionBtn.addEventListener("click", () => {
+        recognizedItems = [];
+        recognizedSummary = "";
+        currentImageDataUrl = "";
+        visionImageEl.value = "";
+        visionPreview.src = "";
+        visionPreview.style.display = "none";
+        visionResult.innerHTML = "";
+        AppUi.renderMessage(visionMessage, "已清空识别结果。", "ok");
+      });
+
+      foodListEl.addEventListener("input", (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLInputElement)) return;
+        const foodId = target.dataset.foodId;
+        if (!foodId) return;
+        if (target.dataset.role === "servings") {
+          const unitGrams = Number(target.dataset.unitGrams || 100);
+          const gramsInput = getInputByFood(foodId, "grams");
+          if (gramsInput) {
+            gramsInput.value = (unitGrams * Number(target.value || 0)).toFixed(1);
+          }
+        }
+      });
+
+      foodListEl.addEventListener("click", (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLButtonElement)) return;
+        const foodId = target.dataset.foodId;
+        if (!foodId) return;
+        if (target.dataset.action === "calc") {
+          renderNutrition(foodId);
+        }
+        if (target.dataset.action === "add") {
+          renderNutrition(foodId);
+          addToPlan(foodId);
+        }
+      });
+
+      visionResult.addEventListener("click", (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLButtonElement)) return;
+
+        if (target.id === "addAllRecognizedBtn") {
+          const valid = recognizedItems.filter((item) => item.matchedFoodId);
+          if (!valid.length) {
+            AppUi.renderMessage(visionMessage, "没有可加入餐单的匹配食物。", "warn");
+            return;
+          }
+          valid.forEach((item) => addToPlanByValue(item.matchedFoodId, item.grams));
+          AppUi.renderMessage(
+            visionMessage,
+            `已将 ${valid.length} 项加入 ${AppUi.DAY_LABELS[daySelect.value]} · ${AppUi.MEAL_LABELS[mealSelect.value]}。`,
+            "ok"
+          );
+          return;
+        }
+
+        if (target.dataset.action === "add-recognized") {
+          const index = Number(target.dataset.index);
+          const item = recognizedItems[index];
+          if (!item || !item.matchedFoodId) {
+            AppUi.renderMessage(visionMessage, "该项未匹配到食物库，无法加入。", "warn");
+            return;
+          }
+          addToPlanByValue(item.matchedFoodId, item.grams);
+          AppUi.renderMessage(
+            visionMessage,
+            `已加入 ${item.matchedFoodName} ${item.grams.toFixed(1)}g 到 ${AppUi.DAY_LABELS[daySelect.value]} · ${AppUi.MEAL_LABELS[mealSelect.value]}。`,
+            "ok"
+          );
+        }
+      });
+
+      (async function init() {
+        foods = await AppFoodDb.getFoods();
+        if (!foods.length) {
+          AppUi.renderMessage(foodsMessage, "食物库加载失败，请确认通过本地服务访问页面。", "warn");
+        }
+        render();
+      })();
+    })();
+  </script>
+</body>
+</html>

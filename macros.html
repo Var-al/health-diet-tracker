@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>营养分配 - 健身饮食助手</title>
+  <link rel="stylesheet" href="./assets/css/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">健身饮食热量与营养分配助手</div>
+      <nav class="nav">
+        <a href="./index.html">首页</a>
+        <a href="./profile.html">用户目标</a>
+        <a class="active" href="./macros.html">营养分配</a>
+        <a href="./foods.html">食物库</a>
+        <a href="./meal-plan.html">一周便当</a>
+        <a href="./explain.html">计算说明</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="container grid grid-2">
+      <section class="card">
+        <h2>宏量营养分配</h2>
+        <p class="lead">默认按目标模板分配，也可自定义比例（总和必须 100%）。</p>
+        <div id="macroBarArea" style="margin-top: 12px"></div>
+      </section>
+      <section class="card">
+        <h2>自定义比例</h2>
+        <div class="grid">
+          <div class="row">
+            <div style="flex:1">
+              <label for="proteinPct">蛋白质(%)</label>
+              <input id="proteinPct" type="number" min="0" max="100" />
+            </div>
+            <div style="flex:1">
+              <label for="carbPct">碳水(%)</label>
+              <input id="carbPct" type="number" min="0" max="100" />
+            </div>
+            <div style="flex:1">
+              <label for="fatPct">脂肪(%)</label>
+              <input id="fatPct" type="number" min="0" max="100" />
+            </div>
+          </div>
+          <div class="row row-wrap">
+            <button id="applyBtn" class="btn btn-primary" type="button">应用自定义比例</button>
+            <button id="resetPresetBtn" class="btn btn-soft" type="button">恢复目标默认模板</button>
+            <a class="btn btn-soft" href="./foods.html">去食物库配置餐单</a>
+          </div>
+        </div>
+        <div id="macroMessage"></div>
+        <div id="targetCardArea" style="margin-top: 10px"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="./assets/js/storage.js"></script>
+  <script src="./assets/js/calculator.js"></script>
+  <script src="./assets/js/ui.js"></script>
+  <script>
+    (function () {
+      const macroBarArea = document.getElementById("macroBarArea");
+      const targetCardArea = document.getElementById("targetCardArea");
+      const macroMessage = document.getElementById("macroMessage");
+      const proteinInput = document.getElementById("proteinPct");
+      const carbInput = document.getElementById("carbPct");
+      const fatInput = document.getElementById("fatPct");
+      const applyBtn = document.getElementById("applyBtn");
+      const resetPresetBtn = document.getElementById("resetPresetBtn");
+
+      const profile = AppStorage.loadProfile() || AppCalculator.DEFAULT_PROFILE;
+
+      function setInputsByTarget(target) {
+        proteinInput.value = (target.proteinRatio * 100).toFixed(1);
+        carbInput.value = (target.carbRatio * 100).toFixed(1);
+        fatInput.value = (target.fatRatio * 100).toFixed(1);
+      }
+
+      function rerender(target) {
+        AppUi.renderMacroBars(macroBarArea, target);
+        AppUi.renderDailyTargetCards(targetCardArea, target);
+        setInputsByTarget(target);
+      }
+
+      function computeAndRender(customRatio) {
+        const result = AppCalculator.calculateAll(profile, customRatio);
+        if (result.errors.length) {
+          AppUi.renderMessage(macroMessage, result.errors.join("；"), "warn");
+          return null;
+        }
+        AppStorage.saveDailyTarget(result.dailyTarget);
+        rerender(result.dailyTarget);
+        return result.dailyTarget;
+      }
+
+      const savedCustom = AppStorage.loadMacroRatio();
+      const initialTarget = computeAndRender(savedCustom);
+      if (initialTarget) {
+        AppUi.renderMessage(macroMessage, "当前为已保存配置。", "ok");
+      }
+
+      applyBtn.addEventListener("click", () => {
+        const proteinRatio = Number(proteinInput.value) / 100;
+        const carbRatio = Number(carbInput.value) / 100;
+        const fatRatio = Number(fatInput.value) / 100;
+        const sumPct = (proteinRatio + carbRatio + fatRatio) * 100;
+        if (Math.abs(sumPct - 100) > 0.01) {
+          AppUi.renderMessage(macroMessage, "比例总和必须为 100%。", "warn");
+          return;
+        }
+        const custom = { proteinRatio, carbRatio, fatRatio };
+        const target = computeAndRender(custom);
+        if (target) {
+          AppStorage.saveMacroRatio(custom);
+          AppUi.renderMessage(macroMessage, "已应用自定义比例并保存。", "ok");
+        }
+      });
+
+      resetPresetBtn.addEventListener("click", () => {
+        AppStorage.saveMacroRatio(null);
+        const target = computeAndRender(null);
+        if (target) {
+          AppUi.renderMessage(macroMessage, "已恢复目标默认模板。", "ok");
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

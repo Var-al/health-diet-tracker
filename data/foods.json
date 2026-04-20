@@ -1,0 +1,29 @@
+[
+  { "id": "egg", "name": "鸡蛋", "category": "protein", "per100gKcal": 144.0, "per100gProtein": 12.6, "per100gCarb": 1.1, "per100gFat": 9.9, "unitName": "个", "unitGrams": 50, "note": "约值，按可食部" },
+  { "id": "chicken_breast", "name": "鸡胸肉", "category": "protein", "per100gKcal": 165.0, "per100gProtein": 31.0, "per100gCarb": 0.0, "per100gFat": 3.6, "unitName": "份", "unitGrams": 120, "note": "去皮生重估算" },
+  { "id": "beef_lean", "name": "瘦牛肉", "category": "protein", "per100gKcal": 187.0, "per100gProtein": 20.0, "per100gCarb": 0.0, "per100gFat": 12.0, "unitName": "份", "unitGrams": 120, "note": "部位不同有波动" },
+  { "id": "lamb_lean", "name": "瘦羊肉", "category": "protein", "per100gKcal": 203.0, "per100gProtein": 18.0, "per100gCarb": 0.0, "per100gFat": 14.0, "unitName": "份", "unitGrams": 120, "note": "脂肪含量偏高" },
+  { "id": "shrimp", "name": "虾仁", "category": "protein", "per100gKcal": 99.0, "per100gProtein": 24.0, "per100gCarb": 0.2, "per100gFat": 0.3, "unitName": "份", "unitGrams": 100, "note": "低脂高蛋白" },
+  { "id": "tofu", "name": "北豆腐", "category": "protein", "per100gKcal": 81.0, "per100gProtein": 8.1, "per100gCarb": 1.9, "per100gFat": 4.8, "unitName": "块", "unitGrams": 100, "note": "品牌略有差异" },
+  { "id": "milk", "name": "低脂牛奶", "category": "protein", "per100gKcal": 46.0, "per100gProtein": 3.2, "per100gCarb": 4.8, "per100gFat": 1.5, "unitName": "杯", "unitGrams": 250, "note": "按低脂估算" },
+  { "id": "yogurt", "name": "无糖酸奶", "category": "protein", "per100gKcal": 62.0, "per100gProtein": 3.9, "per100gCarb": 5.0, "per100gFat": 2.8, "unitName": "杯", "unitGrams": 135, "note": "无糖原味" },
+
+  { "id": "rice_cooked", "name": "米饭", "category": "carb", "per100gKcal": 116.0, "per100gProtein": 2.6, "per100gCarb": 25.9, "per100gFat": 0.3, "unitName": "碗", "unitGrams": 150, "note": "熟米饭" },
+  { "id": "oats", "name": "燕麦片", "category": "carb", "per100gKcal": 389.0, "per100gProtein": 16.9, "per100gCarb": 66.3, "per100gFat": 6.9, "unitName": "份", "unitGrams": 40, "note": "干燕麦" },
+  { "id": "potato", "name": "土豆", "category": "carb", "per100gKcal": 77.0, "per100gProtein": 2.0, "per100gCarb": 17.5, "per100gFat": 0.1, "unitName": "个", "unitGrams": 180, "note": "去皮生重" },
+  { "id": "sweet_potato", "name": "红薯", "category": "carb", "per100gKcal": 86.0, "per100gProtein": 1.6, "per100gCarb": 20.1, "per100gFat": 0.1, "unitName": "个", "unitGrams": 180, "note": "蒸煮常见值" },
+  { "id": "whole_wheat_bread", "name": "全麦面包", "category": "carb", "per100gKcal": 247.0, "per100gProtein": 13.0, "per100gCarb": 41.0, "per100gFat": 4.0, "unitName": "片", "unitGrams": 35, "note": "不同品牌差异较大" },
+  { "id": "noodle_cooked", "name": "面条(熟)", "category": "carb", "per100gKcal": 138.0, "per100gProtein": 4.5, "per100gCarb": 25.0, "per100gFat": 1.8, "unitName": "份", "unitGrams": 180, "note": "熟重估算" },
+
+  { "id": "olive_oil", "name": "橄榄油", "category": "fat", "per100gKcal": 884.0, "per100gProtein": 0.0, "per100gCarb": 0.0, "per100gFat": 100.0, "unitName": "汤匙", "unitGrams": 10, "note": "纯油脂" },
+  { "id": "almond", "name": "杏仁", "category": "fat", "per100gKcal": 579.0, "per100gProtein": 21.2, "per100gCarb": 21.6, "per100gFat": 49.9, "unitName": "把", "unitGrams": 25, "note": "坚果热量密度高" },
+  { "id": "avocado", "name": "牛油果", "category": "fat", "per100gKcal": 160.0, "per100gProtein": 2.0, "per100gCarb": 8.5, "per100gFat": 14.7, "unitName": "个", "unitGrams": 150, "note": "按果肉计算" },
+  { "id": "peanut_butter", "name": "花生酱", "category": "fat", "per100gKcal": 588.0, "per100gProtein": 25.1, "per100gCarb": 20.0, "per100gFat": 50.4, "unitName": "勺", "unitGrams": 16, "note": "优选无糖版" },
+
+  { "id": "broccoli", "name": "西兰花", "category": "veggie", "per100gKcal": 34.0, "per100gProtein": 2.8, "per100gCarb": 6.6, "per100gFat": 0.4, "unitName": "份", "unitGrams": 100, "note": "熟重会下降" },
+  { "id": "spinach", "name": "菠菜", "category": "veggie", "per100gKcal": 23.0, "per100gProtein": 2.9, "per100gCarb": 3.6, "per100gFat": 0.4, "unitName": "份", "unitGrams": 100, "note": "叶菜热量低" },
+  { "id": "lettuce", "name": "生菜", "category": "veggie", "per100gKcal": 15.0, "per100gProtein": 1.4, "per100gCarb": 2.9, "per100gFat": 0.2, "unitName": "份", "unitGrams": 100, "note": "沙拉常见" },
+  { "id": "tomato", "name": "番茄", "category": "veggie", "per100gKcal": 18.0, "per100gProtein": 0.9, "per100gCarb": 3.9, "per100gFat": 0.2, "unitName": "个", "unitGrams": 120, "note": "可生食" },
+  { "id": "banana", "name": "香蕉", "category": "veggie", "per100gKcal": 89.0, "per100gProtein": 1.1, "per100gCarb": 22.8, "per100gFat": 0.3, "unitName": "根", "unitGrams": 100, "note": "按可食部计算" },
+  { "id": "apple", "name": "苹果", "category": "veggie", "per100gKcal": 52.0, "per100gProtein": 0.3, "per100gCarb": 13.8, "per100gFat": 0.2, "unitName": "个", "unitGrams": 180, "note": "品种差异较小" }
+]

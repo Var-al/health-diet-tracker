@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>计算说明 - 健身饮食助手</title>
+  <link rel="stylesheet" href="./assets/css/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">健身饮食热量与营养分配助手</div>
+      <nav class="nav">
+        <a href="./index.html">首页</a>
+        <a href="./profile.html">用户目标</a>
+        <a href="./macros.html">营养分配</a>
+        <a href="./foods.html">食物库</a>
+        <a href="./meal-plan.html">一周便当</a>
+        <a class="active" href="./explain.html">计算说明</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="container grid">
+      <section class="card">
+        <h2>公式说明</h2>
+        <div class="grid">
+          <div class="card">
+            <h3>BMR（Mifflin-St Jeor）</h3>
+            <p class="lead">男：10×体重 + 6.25×身高 - 5×年龄 + 5</p>
+            <p class="lead">女：10×体重 + 6.25×身高 - 5×年龄 - 161</p>
+          </div>
+          <div class="card">
+            <h3>TDEE</h3>
+            <p class="lead">TDEE = BMR × 活动系数</p>
+            <p class="lead">活动系数：1.2 / 1.375 / 1.55 / 1.725 / 1.9</p>
+          </div>
+          <div class="card">
+            <h3>目标热量</h3>
+            <p class="lead">减脂：TDEE × (1 - deficitRate)，默认 0.15</p>
+            <p class="lead">增肌：TDEE × (1 + surplusRate)，默认 0.10</p>
+            <p class="lead">维持：TDEE</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>宏量营养素换算</h2>
+        <p class="lead">蛋白质与碳水按 4 kcal/g，脂肪按 9 kcal/g。</p>
+        <div class="grid grid-3" style="margin-top: 10px">
+          <div class="card">
+            <h3>蛋白克数</h3>
+            <p class="lead">targetCalories × proteinRatio / 4</p>
+          </div>
+          <div class="card">
+            <h3>碳水克数</h3>
+            <p class="lead">targetCalories × carbRatio / 4</p>
+          </div>
+          <div class="card">
+            <h3>脂肪克数</h3>
+            <p class="lead">targetCalories × fatRatio / 9</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>边界与风险提示</h2>
+        <div class="grid">
+          <div class="card">
+            <h3>安全边界</h3>
+            <p class="lead">女性低于 1200 kcal/天、男性低于 1500 kcal/天会给出警告。</p>
+          </div>
+          <div class="card">
+            <h3>策略边界</h3>
+            <p class="lead">赤字超过 25% 或盈余超过 20% 会提示风险。</p>
+          </div>
+          <div class="card">
+            <h3>误差来源</h3>
+            <p class="lead">个体代谢差异、烹饪方式、品牌配方、称量误差都可能导致偏差。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>免责声明</h2>
+        <p class="lead">
+          本工具用于一般健康管理与健身饮食参考，不构成医疗建议。计算结果基于通用公式与估算数据，可能因个体差异、烹饪方式、食材品牌产生偏差。若存在慢性病、代谢疾病、孕期、哺乳期或未成年情况，请先咨询医生或注册营养师。
+        </p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

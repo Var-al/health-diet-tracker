@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>用户目标 - 健身饮食助手</title>
+  <link rel="stylesheet" href="./assets/css/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">健身饮食热量与营养分配助手</div>
+      <nav class="nav">
+        <a href="./index.html">首页</a>
+        <a class="active" href="./profile.html">用户目标</a>
+        <a href="./macros.html">营养分配</a>
+        <a href="./foods.html">食物库</a>
+        <a href="./meal-plan.html">一周便当</a>
+        <a href="./explain.html">计算说明</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="container grid grid-2">
+      <section class="card">
+        <h2>用户信息与目标</h2>
+        <p class="lead">输入变化后自动重新计算，结果会保存到本地。</p>
+        <div class="grid" style="margin-top: 12px">
+          <div class="row">
+            <div style="flex:1">
+              <label for="age">年龄</label>
+              <input id="age" type="number" min="10" max="80" />
+            </div>
+            <div style="flex:1">
+              <label for="gender">性别</label>
+              <select id="gender">
+                <option value="male">男</option>
+                <option value="female">女</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div style="flex:1">
+              <label for="heightCm">身高(cm)</label>
+              <input id="heightCm" type="number" min="120" max="230" />
+            </div>
+            <div style="flex:1">
+              <label for="weightKg">体重(kg)</label>
+              <input id="weightKg" type="number" min="30" max="250" step="0.1" />
+            </div>
+          </div>
+          <div>
+            <label for="activityLevel">活动等级</label>
+            <select id="activityLevel">
+              <option value="sedentary">久坐少动 (1.2)</option>
+              <option value="light">轻量活动 (1.375)</option>
+              <option value="moderate">中等活动 (1.55)</option>
+              <option value="high">高强度活动 (1.725)</option>
+              <option value="athlete">极高强度 (1.9)</option>
+            </select>
+          </div>
+          <div>
+            <label for="goal">目标</label>
+            <select id="goal">
+              <option value="fat_loss">减脂</option>
+              <option value="maintain">维持</option>
+              <option value="muscle_gain">增肌</option>
+            </select>
+          </div>
+          <div class="row">
+            <div style="flex:1">
+              <label for="deficitRate">减脂比例 (0-0.25)</label>
+              <input id="deficitRate" type="number" min="0" max="0.25" step="0.01" />
+            </div>
+            <div style="flex:1">
+              <label for="surplusRate">增肌比例 (0-0.20)</label>
+              <input id="surplusRate" type="number" min="0" max="0.2" step="0.01" />
+            </div>
+          </div>
+          <div class="row row-wrap">
+            <button class="btn btn-soft" id="resetProfileBtn" type="button">恢复默认</button>
+            <a class="btn btn-primary" href="./macros.html">下一步：查看营养分配</a>
+          </div>
+          <div id="profileMessage"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>实时计算结果</h2>
+        <p class="lead">有效输入后，自动输出 BMR / TDEE / 目标热量。</p>
+        <div id="targetCardArea" style="margin-top: 12px"></div>
+        <div id="warningArea"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="./assets/js/storage.js"></script>
+  <script src="./assets/js/calculator.js"></script>
+  <script src="./assets/js/ui.js"></script>
+  <script>
+    (function () {
+      const formIds = ["age", "gender", "heightCm", "weightKg", "activityLevel", "goal", "deficitRate", "surplusRate"];
+      const el = {};
+      formIds.forEach((id) => {
+        el[id] = document.getElementById(id);
+      });
+      const messageEl = document.getElementById("profileMessage");
+      const targetCardArea = document.getElementById("targetCardArea");
+      const warningArea = document.getElementById("warningArea");
+      const resetBtn = document.getElementById("resetProfileBtn");
+
+      const defaultProfile = { ...AppCalculator.DEFAULT_PROFILE };
+      const savedProfile = AppStorage.loadProfile() || {};
+      const profile = { ...defaultProfile, ...savedProfile };
+
+      function fillForm(values) {
+        Object.keys(values).forEach((key) => {
+          if (el[key]) el[key].value = values[key];
+        });
+      }
+
+      function readForm() {
+        return {
+          gender: el.gender.value,
+          age: Number(el.age.value),
+          heightCm: Number(el.heightCm.value),
+          weightKg: Number(el.weightKg.value),
+          activityLevel: el.activityLevel.value,
+          goal: el.goal.value,
+          deficitRate: Number(el.deficitRate.value),
+          surplusRate: Number(el.surplusRate.value)
+        };
+      }
+
+      function update() {
+        const currentProfile = readForm();
+        const customMacro = AppStorage.loadMacroRatio();
+        const result = AppCalculator.calculateAll(currentProfile, customMacro);
+        if (result.errors.length) {
+          AppUi.renderMessage(messageEl, "请检查输入：" + result.errors.join("；"), "warn");
+          AppUi.renderWarnings(warningArea, []);
+          return;
+        }
+        AppStorage.saveProfile(result.profile);
+        AppStorage.saveDailyTarget(result.dailyTarget);
+        AppUi.renderDailyTargetCards(targetCardArea, result.dailyTarget);
+        AppUi.renderWarnings(warningArea, result.warnings);
+        AppUi.renderMessage(messageEl, "已保存，计算完成。", "ok");
+      }
+
+      fillForm(profile);
+      update();
+
+      formIds.forEach((id) => {
+        el[id].addEventListener("input", update);
+        el[id].addEventListener("change", update);
+      });
+
+      resetBtn.addEventListener("click", () => {
+        fillForm(defaultProfile);
+        AppStorage.saveMacroRatio(null);
+        update();
+      });
+    })();
+  </script>
+</body>
+</html>
